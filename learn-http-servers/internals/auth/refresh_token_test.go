@@ -5,8 +5,8 @@ import (
 	"unsafe"
 )
 
-func TestUnit_MakeRefreshToken(t *testing.T) {
-	token := MakeRefreshToken()
+func TestUnit_GenerateRefreshToken(t *testing.T) {
+	token := GenerateRefreshToken()
 
 	if token == "" {
 		t.Error("want refresh token to not be empty")

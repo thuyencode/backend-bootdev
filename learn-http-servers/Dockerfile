@@ -2,10 +2,10 @@ FROM golang:alpine AS build
 
 WORKDIR /go/src/app
 
-COPY . .
-COPY . .
 COPY go.mod go.sum ./
 RUN go mod download
+
+COPY . .
 
 ENV GOCACHE=/root/.cache/go-build
 RUN --mount=type=cache,target=/root/.cache/go-build \
@@ -14,7 +14,7 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
 FROM gcr.io/distroless/static-debian13
 
 COPY --from=build /go/bin/app /
-COPY --from=build /go/src/app/.env /
+COPY --from=build /go/src/app/.env.prod /.env
 
 EXPOSE 8080
 

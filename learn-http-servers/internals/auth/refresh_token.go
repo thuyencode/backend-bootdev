@@ -5,7 +5,7 @@ import (
 	"encoding/hex"
 )
 
-func MakeRefreshToken() string {
+func GenerateRefreshToken() string {
 	// Note that no error handling is necessary, as Read always succeeds.
 	key := make([]byte, 32)
 	rand.Read(key)

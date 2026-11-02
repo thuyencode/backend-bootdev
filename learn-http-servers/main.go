@@ -22,6 +22,7 @@ import (
 	"github.com/thuyencode/backend-bootdev/learn-http-servers/internals/auth"
 	"github.com/thuyencode/backend-bootdev/learn-http-servers/internals/database"
 	h "github.com/thuyencode/backend-bootdev/learn-http-servers/internals/helper"
+	"github.com/thuyencode/backend-bootdev/learn-http-servers/internals/httpx"
 )
 
 type apiConfig struct {
@@ -247,7 +248,7 @@ func (cfg *apiConfig) HandleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	refreshToken := auth.MakeRefreshToken()
+	refreshToken := auth.GenerateRefreshToken()
 	_, err = cfg.dbQueries.CreateRefreshToken(
 		r.Context(),
 		database.CreateRefreshTokenParams{
@@ -414,41 +415,39 @@ func (cfg *apiConfig) GetChirp(w http.ResponseWriter, r *http.Request) {
 }
 
 func (cfg *apiConfig) HandleRefresh(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-
 	type responseBody struct {
 		Token string `json:"token"`
 	}
 
 	bearerToken, err := auth.GetBearerToken(r.Header)
 	if err != nil {
-		h.WriteErrorResponse(w, err.Error(), http.StatusBadRequest)
+		httpx.WriteErrorResponse(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
 	refreshToken, err := cfg.dbQueries.GetRefreshToken(r.Context(), bearerToken)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			h.WriteErrorResponse(w, "Refresh token not found", http.StatusUnauthorized)
-			return
+			httpx.WriteErrorResponse(w, "Refresh token not found", http.StatusUnauthorized)
+		} else {
+			httpx.WriteInternalServerErrorResponse(w, "Failed to retrieve db record(s)", err)
 		}
-		h.WriteInternalServerErrorResponse(w, "Failed to retrieve db record(s)", err)
 		return
 	}
 
 	if refreshToken.RevokedAt.Valid && refreshToken.RevokedAt.Time.Before(time.Now()) {
-		h.WriteErrorResponse(
+		httpx.WriteErrorResponse(
 			w,
-			`{"error":"Refresh token revoked"}`,
+			"Refresh token revoked",
 			http.StatusUnauthorized,
 		)
 		return
 	}
 
 	if refreshToken.ExpiresAt.Before(time.Now()) {
-		h.WriteErrorResponse(
+		httpx.WriteErrorResponse(
 			w,
-			`{"error":"Refresh token expired"}`,
+			"Refresh token expired",
 			http.StatusUnauthorized,
 		)
 		return
@@ -456,45 +455,38 @@ func (cfg *apiConfig) HandleRefresh(w http.ResponseWriter, r *http.Request) {
 
 	accessToken, err := auth.MakeJWT(refreshToken.UserID, cfg.jwtSecret, time.Hour)
 	if err != nil {
-		h.WriteInternalServerErrorResponse(w, "Failed to create a JWT token", err)
+		httpx.WriteInternalServerErrorResponse(w, "Failed to create a JWT token", err)
 		return
 	}
 
-	resBody, err := json.Marshal(responseBody{accessToken})
-	if err != nil {
-		h.WriteInternalServerErrorResponse(w, "Failed to marshal a value", err)
-		return
-	}
-
-	w.WriteHeader(http.StatusOK)
-	h.WriteResponseBody(w, resBody)
+	httpx.WriteJSONResponse(w, responseBody{accessToken}, http.StatusOK)
 }
 
 func (cfg *apiConfig) HandleRevokeRefreshToken(w http.ResponseWriter, r *http.Request) {
 	bearerToken, err := auth.GetBearerToken(r.Header)
 	if err != nil {
-		h.WriteErrorResponse(w, err.Error(), http.StatusBadRequest)
+		httpx.WriteErrorResponse(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
 	refreshToken, err := cfg.dbQueries.GetRefreshToken(r.Context(), bearerToken)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			h.WriteErrorResponse(w, "Refresh token not found", http.StatusUnauthorized)
+			httpx.WriteErrorResponse(w, "Refresh token not found", http.StatusUnauthorized)
 			return
 		}
-		h.WriteInternalServerErrorResponse(w, "Failed to retrieve db record(s)", err)
+		httpx.WriteInternalServerErrorResponse(w, "Failed to retrieve db record(s)", err)
 		return
 	}
 
 	if refreshToken.ExpiresAt.Before(time.Now()) {
-		h.WriteErrorResponse(w, "Refresh token expired", http.StatusUnauthorized)
+		httpx.WriteErrorResponse(w, "Refresh token expired", http.StatusUnauthorized)
 		return
 	}
 
 	err = cfg.dbQueries.RevokeRefreshToken(r.Context(), bearerToken)
 	if err != nil {
-		h.WriteInternalServerErrorResponse(w, "Failed to update db record(s)", err)
+		httpx.WriteInternalServerErrorResponse(w, "Failed to update db record(s)", err)
 		return
 	}
 

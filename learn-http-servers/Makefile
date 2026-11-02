@@ -1,9 +1,3 @@
-ENV_FILE=.env
-
-ifneq (,$(wildcard $(ENV_FILE)))
-include $(ENV_FILE)
-endif
-
 dev:
 	air
 run:
@@ -20,10 +14,13 @@ clean:
 	go clean
 
 db-migrate-up:
-	goose up
+	godotenv -f .env goose up
 
 db-migrate-down:
-	goose down
+	godotenv -f .env goose down
+
+db-migrate-status:
+	godotenv -f .env goose status
 
 sqlc:
 	sqlc generate

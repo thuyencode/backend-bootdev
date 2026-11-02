@@ -4,6 +4,7 @@ services:
     image: postgres:18-alpine
     environment:
       POSTGRES_PASSWORD: bootdev
+      POSTGRES_DB: ${DB_NAME}
     ports:
       - 5432:5432
     volumes:
@@ -11,6 +12,14 @@ services:
 
   app:
     container_name: learn-http-servers_app
+    develop:
+      watch:
+        - action: rebuild
+          path: main.go
+        - action: rebuild
+          path: internals
+        - action: rebuild
+          path: sql
     build:
       context: .
     ports:
