@@ -1,5 +1,6 @@
 :80
 
+log
 reverse_proxy caddy1:80 caddy2:80 {
     lb_policy round_robin
 }
