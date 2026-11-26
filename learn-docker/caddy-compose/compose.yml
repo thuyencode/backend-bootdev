@@ -1,0 +1,15 @@
+services:
+  caddy1:
+    image: caddy:alpine
+    volumes:
+      - ./index1.html:/usr/share/caddy/index.html
+  caddy2:
+    image: caddy:alpine
+    volumes:
+      - ./index2.html:/usr/share/caddy/index.html
+  load-balancer:
+    image: caddy:alpine
+    ports:
+      - "8880:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
