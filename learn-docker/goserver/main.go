@@ -56,6 +56,7 @@ func handlePage(w http.ResponseWriter, r *http.Request) {
 <head></head>
 <body>
 	<p>Hello from Docker! I'm a Go server.</p>
+	<p>Running with Docker Compose!</p>
 </body>
 </html>
 `
