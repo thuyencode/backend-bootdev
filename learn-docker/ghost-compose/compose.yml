@@ -1,0 +1,13 @@
+services:
+  ghost:
+    image: ghost:alpine
+    environment:
+      NODE_ENV: development
+      url: http://localhost:3001
+      database__connection__filename: /var/lib/ghost/content/data/ghost-dev.db
+    ports:
+      - 3001:2368
+    volumes:
+      - ghost-data:/var/lib/ghost/content
+volumes:
+  ghost-data:
